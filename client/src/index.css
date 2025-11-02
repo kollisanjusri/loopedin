@@ -1,0 +1,41 @@
+/* client/src/index.css */
+
+/* --- FULLCALENDAR IMPORT REMOVED FROM HERE --- */
+
+/* --- 2. Tailwind Setup --- */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- 3. Base Styles --- */
+@layer base {
+  body {
+    @apply bg-[#0f002b] text-white;
+  }
+}
+
+/* --- 4. Custom Component Styles --- */
+@layer components {
+  .bg-glass-bg {
+    @apply bg-white/5;
+  }
+  .border-glass-border {
+    @apply border-white/10;
+  }
+}
+
+/* --- 5. FullCalendar Dark Theme Tweaks --- */
+/* This will still work once the CSS is loaded */
+.fc {
+  color: white;
+}
+.fc .fc-col-header-cell-cushion,
+.fc .fc-daygrid-day-number {
+  @apply text-white/90 no-underline;
+}
+.fc .fc-event {
+  @apply bg-primary/80 border-primary;
+}
+.fc .fc-button-primary {
+  @apply bg-primary hover:bg-secondary border-none;
+}
