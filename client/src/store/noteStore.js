@@ -7,7 +7,7 @@ import { useAuthStore } from './authStore'; // We need this to get the user's to
 // We create a new Axios instance for our notes API
 // (This is identical to the one in taskStore)
 const api = axios.create({
-  baseURL: 'http://localhost:5001/api',
+  baseURL: import.meta.env.VITE_API_URL,
 });
 
 // This "interceptor" automatically adds the token to *every* request

@@ -8,7 +8,7 @@ import { format } from 'date-fns';
 
 // Create an Axios instance that *always* includes our auth token
 const api = axios.create({
-  baseURL: 'http://localhost:5001/api',
+  baseURL: import.meta.env.VITE_API_URL,
 });
 
 api.interceptors.request.use((config) => {

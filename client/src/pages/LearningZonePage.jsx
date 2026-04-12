@@ -19,7 +19,7 @@ const LearningZonePage = () => {
   const { history, addLesson, clearHistory } = useLearningStore();
 
   const api = axios.create({
-    baseURL: 'http://localhost:5001/api',
+    baseURL: import.meta.env.VITE_API_URL,
     headers: {
       Authorization: `Bearer ${user.token}`,
     },
