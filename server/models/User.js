@@ -32,13 +32,18 @@ const userSchema = mongoose.Schema(
 userSchema.pre('save', async function (next) {
   // If the password wasn't changed, skip this
   if (!this.isModified('password')) {
-    next();
+    return next();
   }
 
-  // "Salt" is a random string that makes the hash more secure
-  const salt = await bcrypt.genSalt(10);
-  // This encrypts the plain-text password
-  this.password = await bcrypt.hash(this.password, salt);
+  try {
+    // "Salt" is a random string that makes the hash more secure
+    const salt = await bcrypt.genSalt(10);
+    // This encrypts the plain-text password
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (error) {
+    next(error);
+  }
 });
 
 // This adds a new 'matchPassword' function to our User model

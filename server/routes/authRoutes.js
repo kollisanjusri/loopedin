@@ -25,8 +25,6 @@ router.post('/register', async (req, res) => {
       password,
     });
 
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(password, salt);
     await user.save();
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
@@ -93,8 +91,7 @@ router.put('/profile', protect, async (req, res) => {
 
     // 3. (Optional) Update password if they provide a new one
     if (req.body.password) {
-      const salt = await bcrypt.genSalt(10);
-      user.password = await bcrypt.hash(req.body.password, salt);
+      user.password = req.body.password;
     }
 
     // 4. Save the updated user
