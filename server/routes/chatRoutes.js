@@ -2,16 +2,10 @@
 
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/authMiddleware'); 
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { protect } = require('../middleware/authMiddleware');
+const { generateText } = require('../utils/geminiClient');
 const Task = require('../models/Task');
 const Note = require('../models/Note');
-
-// Initialize the AI
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY);
-
-// --- THIS IS THE NEW MODEL NAME ---
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
 
 // @route   POST /api/chat
 // @access  Private
@@ -64,15 +58,14 @@ router.post('/', protect, async (req, res) => {
     `;
 
     // Send to Google AI and get a response
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    const text = response.text();
+    const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
+    const text = await generateText(apiKey, prompt);
 
     // Send the AI's reply back to the frontend
     res.json({ reply: text });
 
   } catch (error) {
-    console.error('Error with Google AI:', error);
+    console.error('Error with Google AI:', error.message);
     res.status(500).json({ message: "Error communicating with AI" });
   }
 });

@@ -1,8 +1,5 @@
 // server/controllers/learnController.js
-const { GoogleGenerativeAI } = require('@google/generative-ai');
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-pro' });
+const { generateText } = require('../utils/geminiClient');
 
 const getSystemPrompt = (type, topic) => {
   // ... (same as before)
@@ -26,12 +23,11 @@ const generateLearningContent = async (req, res) => {
 
   try {
     const prompt = getSystemPrompt(type, topic);
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    const content = response.text();
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    const content = await generateText(apiKey, prompt);
     res.json({ content });
   } catch (error) {
-    console.error('Gemini AI Error:', error);
+    console.error('Gemini AI Error:', error.message);
     res.status(500).json({ message: 'Error generating content from AI' });
   }
 };

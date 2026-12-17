@@ -5,7 +5,8 @@ import { persist } from 'zustand/middleware';
 import axios from 'axios';
 
 // 1. --- Define our API URL ---
-const API_URL = import.meta.env.VITE_API_URL + '/auth';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
+const API_URL = `${API_BASE_URL}/auth`;
 
 // 2. --- Create an Axios instance for auth ---
 // We'll create a separate one for auth actions
