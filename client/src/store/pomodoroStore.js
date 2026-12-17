@@ -1,6 +1,7 @@
 // client/src/store/pomodoroStore.js
 
 import { create } from 'zustand';
+import { onUserChange } from '../utils/userScopedStorage';
 
 const POMODORO_TIME = 25 * 60;
 const SHORT_BREAK_TIME = 5 * 60;
@@ -85,3 +86,13 @@ export const usePomodoroStore = create((set, get) => ({
     }
   },
 }));
+
+onUserChange(() => {
+  usePomodoroStore.setState({
+    isOpen: false,
+    mode: 'pomodoro',
+    isActive: false,
+    secondsLeft: POMODORO_TIME,
+    pomodorosCompleted: 0,
+  });
+});

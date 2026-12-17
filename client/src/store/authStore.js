@@ -2,17 +2,7 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import axios from 'axios';
-
-// 1. --- Define our API URL ---
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5001/api').replace(/\/+$/, '');
-const API_URL = `${API_BASE_URL}/auth`;
-
-// 2. --- Create an Axios instance for auth ---
-// We'll create a separate one for auth actions
-const authApi = axios.create({
-  baseURL: API_URL,
-});
+import api, { registerAuthHandlers } from '../utils/api';
 
 export const useAuthStore = create(
   persist(
@@ -29,7 +19,7 @@ export const useAuthStore = create(
       login: async (email, password) => {
         set({ loading: true, error: null });
         try {
-          const response = await authApi.post('/login', { email, password });
+          const response = await api.post('/auth/login', { email, password });
           const user = response.data;
 
           set({ user, isAuthenticated: true, loading: false });
@@ -46,7 +36,7 @@ export const useAuthStore = create(
       signup: async (name, email, password) => {
         set({ loading: true, error: null });
         try {
-          const response = await authApi.post('/register', { name, email, password });
+          const response = await api.post('/auth/register', { name, email, password });
           const user = response.data;
 
           set({ user, isAuthenticated: true, loading: false });
@@ -60,8 +50,10 @@ export const useAuthStore = create(
 
       // Logout User
       logout: () => {
+        localStorage.removeItem('chat-history');
+        localStorage.removeItem('learning-history');
+        localStorage.removeItem('stickyNoteContent');
         set({ user: null, isAuthenticated: false, error: null });
-        // We'll clear other stores too (like tasks and notes) later
       },
 
       // 3. --- THIS IS THE NEW ACTION ---
@@ -75,22 +67,15 @@ export const useAuthStore = create(
         }
 
         try {
-          // Set the token for this specific request
-          const config = {
-            headers: {
-              Authorization: `Bearer ${user.token}`,
-            },
-          };
-          
           // Build the update payload
           const payload = { name };
           if (password) { // Only add password if user provided one
             payload.password = password;
           }
 
-          // Call the new PUT route
-          const response = await authApi.put('/profile', payload, config);
-          
+          // Call the new PUT route (token is attached by api interceptor)
+          const response = await api.put('/auth/profile', payload);
+
           // Update the user state with the new info (including new token)
           set({ user: response.data, loading: false });
           return true; // Success
@@ -112,3 +97,8 @@ export const useAuthStore = create(
     }
   )
 );
+
+registerAuthHandlers({
+  getToken: () => useAuthStore.getState().user?.token || null,
+  logout: () => useAuthStore.getState().logout(),
+});

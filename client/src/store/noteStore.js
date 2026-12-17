@@ -1,23 +1,8 @@
 // client/src/store/noteStore.js
 
 import { create } from 'zustand';
-import axios from 'axios';
-import { useAuthStore } from './authStore'; // We need this to get the user's token
-
-// We create a new Axios instance for our notes API
-// (This is identical to the one in taskStore)
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-// This "interceptor" automatically adds the token to *every* request
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().user?.token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from '../utils/api';
+import { onUserChange } from '../utils/userScopedStorage';
 
 // --- This is our new note store ---
 export const useNoteStore = create((set) => ({
@@ -84,4 +69,12 @@ export const useNoteStore = create((set) => ({
       set({ error: error.response?.data?.message || 'Error deleting note' });
     }
   },
+
+  clearNotes: () => {
+    set({ notes: [], loading: false, error: null });
+  },
 }));
+
+onUserChange(() => {
+  useNoteStore.getState().clearNotes();
+});

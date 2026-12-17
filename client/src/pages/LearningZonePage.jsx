@@ -4,26 +4,17 @@ import React, { useState } from 'react';
 // --- 1. IMPORT AnimatePresence ---
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiOutlineLightningBolt, HiOutlineSparkles, HiOutlineBookOpen, HiOutlineTrash } from 'react-icons/hi';
-import axios from 'axios';
-import { useAuthStore } from '../store/authStore';
 import { useLearningStore } from '../store/learningStore';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import api from '../utils/api';
 
 const LearningZonePage = () => {
   const [topic, setTopic] = useState('');
   const [lesson, setLesson] = useState(null);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuthStore((state) => state);
 
   const { history, addLesson, clearHistory } = useLearningStore();
-
-  const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL,
-    headers: {
-      Authorization: `Bearer ${user.token}`,
-    },
-  });
 
   const handleGenerate = async (type) => {
     if (!topic) return;

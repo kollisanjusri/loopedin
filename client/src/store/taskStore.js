@@ -1,19 +1,7 @@
 // client/src/store/taskStore.js
 import { create } from 'zustand';
-import axios from 'axios';
-import { useAuthStore } from './authStore';
-
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().user?.token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from '../utils/api';
+import { onUserChange } from '../utils/userScopedStorage';
 
 export const useTaskStore = create((set) => ({
   tasks: [],
@@ -69,4 +57,12 @@ export const useTaskStore = create((set) => ({
       set({ error: 'Failed to delete task' });
     }
   },
+
+  clearTasks: () => {
+    set({ tasks: [], loading: false, error: null });
+  },
 }));
+
+onUserChange(() => {
+  useTaskStore.getState().clearTasks();
+});

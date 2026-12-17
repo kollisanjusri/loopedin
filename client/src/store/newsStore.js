@@ -1,21 +1,8 @@
 // client/src/store/newsStore.js
 
 import { create } from 'zustand';
-import axios from 'axios';
-import { useAuthStore } from './authStore';
-
-// Create an Axios instance that *always* includes our auth token
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().user?.token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from '../utils/api';
+import '../store/authStore';
 
 export const useNewsStore = create((set) => ({
   // --- 1. State ---

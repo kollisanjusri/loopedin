@@ -2,21 +2,12 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware'; // --- 1. Import the 'persist' middleware ---
-import axios from 'axios';
-import { useAuthStore } from './authStore';
-
-// --- API Setup (Unchanged) ---
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().user?.token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from '../utils/api';
+import {
+  createUserScopedStorage,
+  onUserChange,
+  removeLegacyUserStorageKeys,
+} from '../utils/userScopedStorage';
 
 // --- 2. Define our default (empty) state ---
 const defaultMessages = [
@@ -97,8 +88,30 @@ export const useChatStore = create(
     }),
     {
       // --- 5. Configuration for 'persist' ---
-      name: 'chat-history', // The key in localStorage
+      name: 'chat-history', // Scoped per user via createUserScopedStorage
+      storage: createUserScopedStorage(),
       partialize: (state) => ({ messages: state.messages }), // Only save the 'messages' array
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        isChatOpen: false,
+        isFullScreen: false,
+        isLoading: false,
+        messages: persistedState?.messages ?? defaultMessages,
+      }),
     }
   )
 );
+
+onUserChange((nextUserId) => {
+  removeLegacyUserStorageKeys();
+  if (!nextUserId) {
+    useChatStore.setState({
+      isChatOpen: false,
+      isFullScreen: false,
+      isLoading: false,
+      messages: defaultMessages,
+    });
+    return;
+  }
+  void useChatStore.persist.rehydrate();
+});

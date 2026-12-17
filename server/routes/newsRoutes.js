@@ -4,13 +4,14 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios'); // We need axios to call the external API
 const { protect } = require('../middleware/authMiddleware'); // Our bouncer
+const { newsLimiter } = require('../middleware/rateLimiters');
 
 const NEWSAPI_TOP_HEADLINES_URL = 'https://newsapi.org/v2/top-headlines';
 const NEWS_CATEGORIES = ['technology', 'business'];
 
 // @route   GET /api/news
 // @access  Private
-router.get('/', protect, async (req, res) => {
+router.get('/', newsLimiter, protect, async (req, res) => {
   try {
     const apiKey = process.env.NEWS_API_KEY?.trim();
     if (!apiKey) {

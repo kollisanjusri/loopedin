@@ -2,22 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import axios from 'axios';
-import { useAuthStore } from '../store/authStore';
 import { format } from 'date-fns';
-
-// Create an Axios instance that *always* includes our auth token
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-});
-
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().user?.token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import api from '../utils/api';
 
 // This is a small component for a single news article
 const ArticleCard = ({ article, index }) => {

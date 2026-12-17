@@ -4,6 +4,13 @@ const express = require('express');
 const router = express.Router();
 const Note = require('../models/Note'); // 1. Import our Note model
 const { protect } = require('../middleware/authMiddleware'); // 2. Import our "bouncer"
+const {
+  isPlainObject,
+  isNonEmptyString,
+  isValidObjectId,
+} = require('../utils/validation');
+
+const MAX_TITLE_LENGTH = 200;
 
 // --- Route 1: Get all notes for a user ---
 // @route   GET /api/notes
@@ -12,9 +19,10 @@ router.get('/', protect, async (req, res) => {
   try {
     // Find all notes that belong to the logged-in user
     const notes = await Note.find({ user: req.user._id }).sort({ updatedAt: -1 });
-    res.json(notes);
+    return res.json(notes);
   } catch (error) {
-    res.status(500).json({ message: `Server Error: ${error.message}` });
+    console.error('Get notes error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -22,23 +30,38 @@ router.get('/', protect, async (req, res) => {
 // @route   POST /api/notes
 // @access  Private
 router.post('/', protect, async (req, res) => {
-  const { title, content } = req.body;
+  if (!isPlainObject(req.body)) {
+    return res.status(400).json({ message: 'Invalid request body' });
+  }
 
-  if (!title || !content) {
+  const { title, content, isPinned } = req.body;
+
+  if (!isNonEmptyString(title) || !isNonEmptyString(content)) {
     return res.status(400).json({ message: 'Please add a title and content' });
+  }
+
+  const trimmedTitle = title.trim();
+  if (trimmedTitle.length > MAX_TITLE_LENGTH) {
+    return res.status(400).json({ message: `Note title must be at most ${MAX_TITLE_LENGTH} characters` });
+  }
+
+  if (isPinned !== undefined && typeof isPinned !== 'boolean') {
+    return res.status(400).json({ message: 'isPinned must be a boolean' });
   }
 
   try {
     const note = new Note({
-      title,
+      title: trimmedTitle,
       content,
+      isPinned: isPinned ?? false,
       user: req.user._id, // Link the note to the user
     });
 
     const createdNote = await note.save();
-    res.status(201).json(createdNote);
+    return res.status(201).json(createdNote);
   } catch (error) {
-    res.status(500).json({ message: `Server Error: ${error.message}` });
+    console.error('Create note error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -46,7 +69,32 @@ router.post('/', protect, async (req, res) => {
 // @route   PUT /api/notes/:id
 // @access  Private
 router.put('/:id', protect, async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid note ID' });
+  }
+
+  if (!isPlainObject(req.body)) {
+    return res.status(400).json({ message: 'Invalid request body' });
+  }
+
   const { title, content, isPinned } = req.body;
+
+  if (title !== undefined) {
+    if (!isNonEmptyString(title)) {
+      return res.status(400).json({ message: 'Note title cannot be empty' });
+    }
+    if (title.trim().length > MAX_TITLE_LENGTH) {
+      return res.status(400).json({ message: `Note title must be at most ${MAX_TITLE_LENGTH} characters` });
+    }
+  }
+
+  if (content !== undefined && !isNonEmptyString(content)) {
+    return res.status(400).json({ message: 'Note content cannot be empty' });
+  }
+
+  if (isPinned !== undefined && typeof isPinned !== 'boolean') {
+    return res.status(400).json({ message: 'isPinned must be a boolean' });
+  }
 
   try {
     const note = await Note.findById(req.params.id);
@@ -61,17 +109,15 @@ router.put('/:id', protect, async (req, res) => {
     }
 
     // Update the fields
-    note.title = title || note.title;
-    note.content = content || note.content;
-    // We check 'isPinned' differently since it's a boolean
-    if (isPinned !== undefined) {
-      note.isPinned = isPinned;
-    }
+    if (title !== undefined) note.title = title.trim();
+    if (content !== undefined) note.content = content;
+    if (isPinned !== undefined) note.isPinned = isPinned;
 
     const updatedNote = await note.save();
-    res.json(updatedNote);
+    return res.json(updatedNote);
   } catch (error) {
-    res.status(500).json({ message: `Server Error: ${error.message}` });
+    console.error('Update note error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
@@ -79,6 +125,10 @@ router.put('/:id', protect, async (req, res) => {
 // @route   DELETE /api/notes/:id
 // @access  Private
 router.delete('/:id', protect, async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid note ID' });
+  }
+
   try {
     const note = await Note.findById(req.params.id);
 
@@ -91,9 +141,10 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     await note.deleteOne();
-    res.json({ message: 'Note removed' });
+    return res.json({ message: 'Note removed' });
   } catch (error) {
-    res.status(500).json({ message: `Server Error: ${error.message}` });
+    console.error('Delete note error:', error.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
